@@ -46,7 +46,8 @@ def build(spec: dict[str, Any]) -> dict[str, Any]:
     if spec["op"] == "copy_":
         return _build_copy(spec)
 
-    row = next(r for r in POINTWISE_DEF_TABLE if r.aten == spec["op"])
+    op_name = spec["op"].removesuffix(".out")
+    row = next(r for r in POINTWISE_DEF_TABLE if r.aten == op_name)
     storage = torch2cute[getattr(torch, spec["dtype"])]
     if len(row.scalars) > 1:
         raise ValueError("AOT arithmetic supports one scalar argument")

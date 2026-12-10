@@ -11,6 +11,11 @@ class ArithmeticSpec(NamedTuple):
 ARITHMETIC_SPECS = (
     ArithmeticSpec("neg", 1),
     ArithmeticSpec("abs", 1),
+    ArithmeticSpec("abs.out", 1),
+    ArithmeticSpec("hardswish.out", 1),
+    ArithmeticSpec("hardsigmoid", 1),
+    ArithmeticSpec("hardshrink", 1),
+    ArithmeticSpec("leaky_relu", 1),
     ArithmeticSpec("sign", 1),
     ArithmeticSpec("floor", 1),
     ArithmeticSpec("ceil", 1),

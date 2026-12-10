@@ -221,6 +221,20 @@ def first_tensor_arg(f: NativeFunction) -> str | None:
     )
 
 
+def single_out_return_arg(f: NativeFunction) -> str | None:
+    """Return a single Tensor out argument that the schema returns by alias."""
+    outputs = f.func.arguments.out
+    returns = f.func.returns
+    if (
+        len(outputs) == len(returns) == 1
+        and outputs[0].type == returns[0].type == BaseType(BaseTy.Tensor)
+        and outputs[0].annotation is not None
+        and outputs[0].annotation == returns[0].annotation
+    ):
+        return outputs[0].name
+    return None
+
+
 def validate_native_aot_manifests(
     manifests: dict[tuple[DispatchKey, str], NativeAotManifest],
     grouped_native_functions: Sequence[NativeFunction | NativeFunctionsGroup],
@@ -263,10 +277,12 @@ def validate_native_aot_manifests(
                 and bool(f.func.returns)
                 and f.func.returns[0].type == BaseType(BaseTy.Tensor)
             )
-            if not fresh and not mutable:
+            explicit_out = f is not None and single_out_return_arg(f) is not None
+            if not (fresh or mutable or explicit_out):
                 raise RuntimeError(
                     f"native-aot declaration for {op}@{key}: STRUCTURED=False "
-                    "requires fresh Tensor returns or an inplace return aliasing self"
+                    "requires fresh Tensor returns, an inplace self return, "
+                    "or a single returned Tensor out argument"
                 )
             if f is None or first_tensor_arg(f) is None:
                 raise RuntimeError(

@@ -581,6 +581,7 @@ return {sig.name()}({", ".join(e.expr for e in translate(cpp_sig.arguments(), si
                     from torchgen.native_aot import (
                         first_tensor_arg,
                         gen_stub_consultation,
+                        single_out_return_arg,
                     )
 
                     aot_consultation = gen_stub_consultation(
@@ -591,7 +592,7 @@ return {sig.name()}({", ".join(e.expr for e in translate(cpp_sig.arguments(), si
                             f.func.arguments.self_arg.argument.name
                             if f.func.kind() == SchemaKind.inplace
                             and f.func.arguments.self_arg
-                            else None
+                            else single_out_return_arg(f)
                         ),
                         tensor_arg=first_tensor_arg(f),
                         device_guarded=device_guarded,

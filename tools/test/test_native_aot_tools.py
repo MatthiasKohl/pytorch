@@ -1530,13 +1530,14 @@ class TestAotSourceGeneration(unittest.TestCase):
             "const at::Tensor & self, int64_t k, const at::Tensor & out",
         )
         self.assertIn(
-            "    if (N == 1024 && k == 8) {\n"
-            "      launch_fakeop_f32_n1024_k8(self, out, "
+            "  if (N == 1024 && k == 8) {\n"
+            "    launch_fakeop_f32_n1024_k8(self, out, "
             "at::cuda::getCurrentCUDAStream());\n"
-            "      return true;\n"
-            "    }",
+            "    return true;\n"
+            "  }",
             src,
         )
+        self.assertEqual(src.count("_naot_props->major == 10"), 1)
 
     def test_cpp_covers_emission(self):
         # cpp_covers -> a bool fn over the schema params + a

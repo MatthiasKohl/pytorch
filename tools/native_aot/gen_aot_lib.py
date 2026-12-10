@@ -425,7 +425,19 @@ def gen_op(
     # narrowing kind among this op's points is enough: any point may be selected.
     narrows = any(
         toolchains.get_toolchain(sc["kind"]).NARROWS_SHAPES_TO_INT32 for sc in sidecars
-    )
+    ) and not getattr(d, "CHECKS_INT32_SHAPES", False)
+    if len(groups) == 1:
+        branches = [_branch(s, "  ") for s in next(iter(groups.values()))]
+    tensor_type = getattr(d, "CPP_LAUNCH_TENSOR", None)
+    launchers = []
+    for sidecar in sidecars:
+        if tensor_type is None:
+            launchers.append(gen_launcher(sidecar))
+            continue
+        toolchain = toolchains.get_toolchain(sidecar["kind"])
+        if not isinstance(toolchain, toolchains.CuteDslToolchain):
+            raise RuntimeError(f"{op}: custom tensor descriptors require CuTeDSL")
+        launchers.append(toolchain.gen_launcher(sidecar, tensor_type=tensor_type))
     covers_fn = covers_reg = ""
     if covers is not None:
         covers_params, covers_schema, covers_body = covers
@@ -503,9 +515,7 @@ def gen_op(
                 for line in (*tc.kernel_includes(sc), *tc.launcher_includes)
             )
         ),
-        launchers="\n".join(
-            ([helpers] if helpers else []) + [gen_launcher(s) for s in sidecars]
-        ),
+        launchers="\n".join(([helpers] if helpers else []) + launchers),
         params=impl_params,
         size_gate_helper=SIZE_GATE_HELPER if narrows else "",
         cond=arch_gate
@@ -602,6 +612,12 @@ def covers_signature(op: str, *, structured: bool = True) -> tuple[str, str]:
         for a in args.flat_positional
     ]
     kw = [str(a).replace("SymInt", "int") for a in args.flat_kwarg_only]
+    for arg in args.out:
+        params = [
+            p.replace(f"at::Tensor & {arg.name}", f"const at::Tensor & {arg.name}")
+            for p in params
+        ]
+        kw.append(str(replace(arg, annotation=None)))
     pieces = pos + (["*", *kw] if kw else [])
     # Append out arguments after the existing keyword-only split, matching C++ binding.
     for a in g.out.func.arguments.out if isinstance(g, NativeFunctionsGroup) else ():

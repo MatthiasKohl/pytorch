@@ -466,7 +466,7 @@ void launch_{prefix}({tparams}, c10::Stream stream) {{
                         f"and re-export this point."
                     )
 
-    def gen_launcher(self, sidecar: dict) -> str:
+    def gen_launcher(self, sidecar: dict, *, tensor_type: str = "at::Tensor") -> str:
         prefix = sidecar["prefix"]
         targs = sidecar["tensor_args"]
         sargs = sidecar.get("scalar_args", [])
@@ -487,7 +487,7 @@ void launch_{prefix}({tparams}, c10::Stream stream) {{
                 )
             for slot, dim in enumerate(a.get("dynamic_strides", [])):
                 fills.append(f"  {n}_s.dynamic_strides[{slot}] = {n}.stride({dim});")
-        params = [f"const at::Tensor& {a['name']}" for a in targs]
+        params = [f"const {tensor_type}& {a['name']}" for a in targs]
         params += [f"{a['ctype']} {a['name']}" for a in sargs]
         # Matches the exported signature: tensor structs, then scalars by value,
         # then the stream.
